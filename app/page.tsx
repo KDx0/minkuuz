@@ -87,6 +87,8 @@ export default function Home() {
   const [history, setHistory] = useState<any>(null)
   const [contrib, setContrib] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState('')
+  const [redeemInput, setRedeemInput] = useState('')
+  const [redeemBusy, setRedeemBusy] = useState(false)
 
   useEffect(() => {
     const saved = window.localStorage.getItem('minku-theme')
@@ -158,6 +160,19 @@ export default function Home() {
     setBusyId('')
     setToast(r.ok ? `Task done! +${j.reward} coins` : (j.error || 'Could not complete task.'))
     if (r.ok) { load(); loadExtras() }
+  }
+
+  const redeemCode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const code = redeemInput.trim()
+    if (!code) { setToast('Enter a code to redeem.'); return }
+    setRedeemBusy(true)
+    setToast('Redeeming…')
+    const r = await fetch('/api/codes/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, visitorId, anonymousName: name || undefined }) })
+    const j = await r.json()
+    setRedeemBusy(false)
+    setToast(r.ok ? `Code redeemed! +${j.amount} coins` : (j.error || 'Could not redeem code.'))
+    if (r.ok) { setRedeemInput(''); load(); loadExtras() }
   }
 
   const contribute = async (event: any) => {
@@ -375,6 +390,13 @@ export default function Home() {
           {active === 'Tasks' && (
             <>
               {nameField}
+              <form className="redeem-code" onSubmit={redeemCode}>
+                <div className="redeem-head"><Gift size={16} /> <strong>Have a code?</strong> <span>Redeem it for coins</span></div>
+                <div className="event-contribute">
+                  <input value={redeemInput} onChange={e => setRedeemInput(e.target.value)} placeholder="Enter code, e.g. MINKU-ABCDE" autoComplete="off" />
+                  <button type="submit" disabled={redeemBusy}>{redeemBusy ? <Loader2 className="spin" size={15} /> : <><Gift size={15} /> Redeem</>}</button>
+                </div>
+              </form>
               {tasks.length ? (
                 <div className="task-grid">
                   {tasks.map((task: any) => (

@@ -1331,6 +1331,29 @@ body {
 
 .name-field input:focus { border-color: var(--sel-border); background: var(--glass-2); }
 
+.redeem-code {
+  max-width: 520px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.redeem-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--headline);
+}
+
+.redeem-head svg { color: var(--accent); }
+.redeem-head span { font-size: 12px; font-weight: 500; color: var(--muted); }
+
 .task-grid,
 .event-grid {
   display: grid;

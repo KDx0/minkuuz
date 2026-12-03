@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   Car, Crown, House, Plane, Plus, Shirt, Target, Trash2, Utensils, X, Loader2, LogOut, ShoppingBag,
   Vote as VoteIcon, Flag, LayoutDashboard, UserRound, Coins, Bell, ListChecks, Settings, ScrollText,
-  Save, TrendingUp, RefreshCw, GraduationCap,
+  Save, TrendingUp, RefreshCw, GraduationCap, Ticket,
 } from 'lucide-react'
 
 type Tab =
   | 'dashboard' | 'character' | 'store' | 'events' | 'polls'
-  | 'goals' | 'tasks' | 'coins' | 'premium' | 'settings' | 'logs'
+  | 'goals' | 'tasks' | 'codes' | 'coins' | 'premium' | 'settings' | 'logs'
 
 const TABS: [Tab, string, any][] = [
   ['dashboard', 'Dashboard', LayoutDashboard],
@@ -18,6 +18,7 @@ const TABS: [Tab, string, any][] = [
   ['store', 'Store', ShoppingBag],
   ['events', 'Events', Bell],
   ['tasks', 'Tasks', ListChecks],
+  ['codes', 'Codes', Ticket],
   ['polls', 'Polls', VoteIcon],
   ['goals', 'Goals', Flag],
   ['premium', 'Premium', Crown],
@@ -128,6 +129,7 @@ function AdminBody({ setMsg }: { setMsg: (m: string) => void }) {
       {tab === 'store' && <StoreTab setMsg={setMsg} />}
       {tab === 'events' && <EventTab setMsg={setMsg} />}
       {tab === 'tasks' && <TaskTab setMsg={setMsg} />}
+      {tab === 'codes' && <CodeTab setMsg={setMsg} />}
       {tab === 'polls' && <PollTab setMsg={setMsg} />}
       {tab === 'goals' && <GoalTab setMsg={setMsg} />}
       {tab === 'premium' && <PremiumTab setMsg={setMsg} />}
@@ -523,6 +525,77 @@ function TaskTab({ setMsg }: { setMsg: (m: string) => void }) {
             <div className="admin-row-actions">
               <button className="admin-mini" onClick={() => toggle(task)}>{task.active ? 'Disable' : 'Enable'}</button>
               <button className="admin-del" onClick={() => remove(task.id)} aria-label="Delete"><Trash2 size={15} /></button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* --------------------------------- Codes ---------------------------------- */
+function CodeTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<any[]>([])
+  const [form, setForm] = useState({ code: '', amount: 50, maxUses: 1, durationDays: 0 })
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    const r = await api('/api/admin/codes', 'GET')
+    if (r.ok) setItems(r.data.codes || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    const r = await api('/api/admin/codes', 'POST', {
+      code: form.code, amount: Number(form.amount), maxUses: Number(form.maxUses), durationDays: Number(form.durationDays),
+    })
+    setBusy(false)
+    if (r.ok) { setMsg(`Code ${r.data.code.code} created — ${r.data.code.amount} coins.`); setForm({ code: '', amount: 50, maxUses: 1, durationDays: 0 }); load() }
+    else setMsg(r.data.error || 'Could not create code.')
+  }
+
+  const toggle = async (c: any) => {
+    const r = await api('/api/admin/codes', 'PATCH', { id: c.id, active: !c.active })
+    if (r.ok) { setMsg(`Code ${!c.active ? 'enabled' : 'disabled'}.`); load() } else setMsg(r.data.error || 'Could not update code.')
+  }
+
+  const remove = async (id: string) => {
+    const r = await api(`/api/admin/codes?id=${encodeURIComponent(id)}`, 'DELETE')
+    if (r.ok) { setMsg('Code deleted.'); load() } else setMsg(r.data.error || 'Could not delete code.')
+  }
+
+  const status = (c: any) => {
+    if (!c.active) return 'Disabled'
+    if (c.expiresAt && new Date(c.expiresAt).getTime() < Date.now()) return 'Expired'
+    if (c.usedCount >= c.maxUses) return 'Used up'
+    return 'Active'
+  }
+
+  return (
+    <div className="admin-grid">
+      <form className="admin-form panel" onSubmit={submit}>
+        <h2><Plus size={16} /> Create code</h2>
+        <label>Code<input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} placeholder="Leave blank to auto-generate" /></label>
+        <label>Amount (coins)<input type="number" min={1} value={form.amount} onChange={e => setForm({ ...form, amount: Number(e.target.value) })} /></label>
+        <label>Usage (max redemptions)<input type="number" min={1} value={form.maxUses} onChange={e => setForm({ ...form, maxUses: Number(e.target.value) })} /></label>
+        <label>Duration (days · 0 = never expires)<input type="number" min={0} value={form.durationDays} onChange={e => setForm({ ...form, durationDays: Number(e.target.value) })} /></label>
+        <button type="submit" disabled={busy}>{busy ? <Loader2 className="spin" size={15} /> : <Ticket size={15} />} Create code</button>
+      </form>
+
+      <div className="admin-list panel">
+        <h2>Codes ({items.length})</h2>
+        {items.length === 0 && <p className="admin-empty">No codes yet.</p>}
+        {items.map(c => (
+          <div className="admin-row" key={c.id}>
+            <div>
+              <strong>{c.code}</strong>
+              <small>{c.amount} coins · {c.usedCount}/{c.maxUses} used · {c.expiresAt ? `expires ${ist(c.expiresAt)}` : 'never expires'} · {status(c)}</small>
+            </div>
+            <div className="admin-row-actions">
+              <button className="admin-mini" onClick={() => toggle(c)}>{c.active ? 'Disable' : 'Enable'}</button>
+              <button className="admin-del" onClick={() => remove(c.id)} aria-label="Delete"><Trash2 size={15} /></button>
             </div>
           </div>
         ))}
