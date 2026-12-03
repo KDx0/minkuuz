@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model World {
+  id                 String   @id @default(cuid())
+  name               String   @default("Minku")
+  age                Int      @default(10)
+  lifeStage          String   @default("Childhood")
+  location           String   @default("Roadside dustbin")
+  animation          String   @default("sitting")
+  health             Int      @default(85)
+  hunger             Int      @default(65)
+  happiness          Int      @default(75)
+  energy             Int      @default(90)
+  education          Int      @default(10)
+  social             Int      @default(20)
+  balance            Int      @default(0)
+  assetValue         Int      @default(0)
+  netWorth           Int      @default(0)
+  totalContributions Int      @default(0)
+  totalSpent         Int      @default(0)
+  totalEarned        Int      @default(0)
+  worldVersion       Int      @default(1)
+  maintenance        Boolean  @default(false)
+  purchasesPaused    Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  description String
+  price       Int
+  image       String?
+  assetRef    String?
+  effects     Json     @default("{}")
+  segment     String   @default("cloths")
+  comingSoon  Boolean  @default(false)
+  owned       Boolean  @default(false)
+  active      Boolean  @default(true)
+  inventory   Int      @default(999)
+  createdAt   DateTime @default(now())
+}
+
+model Transaction {
+  id             String   @id @default(cuid())
+  type           String
+  amount         Int
+  balanceBefore  Int
+  balanceAfter   Int
+  description    String
+  anonymousName  String?
+  visitorId      String?
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+}
+
+model Event {
+  id            String              @id @default(cuid())
+  title         String
+  description   String
+  coverImage    String?
+  target        Int
+  current       Int                 @default(0)
+  status        String              @default("active")
+  reward        String?
+  startAt       DateTime            @default(now())
+  endAt         DateTime?
+  createdAt     DateTime            @default(now())
+  contributions EventContribution[]
+}
+
+model EventContribution {
+  id            String   @id @default(cuid())
+  eventId       String
+  amount        Int
+  anonymousName String
+  visitorId     String?
+  createdAt     DateTime @default(now())
+  event         Event    @relation(fields: [eventId], references: [id])
+}
+
+model Poll {
+  id          String       @id @default(cuid())
+  question    String
+  status      String       @default("active")
+  multiSelect Boolean      @default(false)
+  endsAt      DateTime?
+  createdAt   DateTime     @default(now())
+  options     PollOption[]
+}
+
+model PollOption {
+  id     String  @id @default(cuid())
+  pollId String
+  label  String
+  image  String?
+  votes  Int     @default(0)
+  poll   Poll    @relation(fields: [pollId], references: [id])
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  visitorId String
+  createdAt DateTime @default(now())
+
+  @@unique([pollId, optionId, visitorId])
+}
+
+model Goal {
+  id          String       @id @default(cuid())
+  title       String
+  description String       @default("")
+  duration    String       @default("")
+  status      String       @default("active")
+  multiSelect Boolean      @default(false)
+  endsAt      DateTime?
+  createdAt   DateTime     @default(now())
+  options     GoalOption[]
+}
+
+model GoalOption {
+  id     String @id @default(cuid())
+  goalId String
+  label  String
+  image  String?
+  votes  Int    @default(0)
+  goal   Goal   @relation(fields: [goalId], references: [id])
+}
+
+model GoalVote {
+  id        String   @id @default(cuid())
+  goalId    String
+  optionId  String
+  visitorId String
+  createdAt DateTime @default(now())
+
+  @@unique([goalId, optionId, visitorId])
+}
+
+model PremiumPlan {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  price       Int      @default(0)
+  features    Json     @default("[]")
+  comingSoon  Boolean  @default(true)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  reward      Int
+  active      Boolean  @default(true)
+  frequency   String   @default("daily")
+  createdAt   DateTime @default(now())
+}
+
+model TaskCompletion {
+  id        String   @id @default(cuid())
+  taskId    String
+  visitorId String
+  period    String
+  createdAt DateTime @default(now())
+
+  @@unique([taskId, visitorId, period])
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  details   Json
+  createdAt DateTime @default(now())
+}
+
+model LifeHistory {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model CoinPackage {
+  id        String   @id @default(cuid())
+  coins     Int
+  priceInr  Int
+  label     String   @default("")
+  popular   Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  paymentId String?
+  visitorId String
+  packageId String?
+  coins     Int
+  amountInr Int
+  status    String   @default("created")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
